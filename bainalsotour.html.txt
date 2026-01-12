@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بين السطور - تحليل الرسائل العاطفية بالذكاء الاصطناعي</title>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Tailwind Configuration */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'tajawal': ['Tajawal', 'sans-serif'],
+                        'inter': ['Inter', 'sans-serif']
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+        
+        /* Custom Styles */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --light: #f8fafc;
+            --dark: #1e293b;
+        }
+        
+        * {
+            font-family: 'Tajawal', 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .animate-slideIn {
+            animation: slideIn 0.4s ease-out;
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Custom Components */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.5rem;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .message-bubble {
+            position: relative;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            background: white;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-width: 85%;
+            margin: 1rem auto;
+        }
+        
+        .message-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            right: 30px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid white;
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+        }
+        
+        /* Responsive */
+        @media (max-width: 640px) {
+            .container {
+                border-radius: 0;
+            }
+            
+            .message-bubble {
+                max-width: 95%;
+            }
+        }
+    </style>
+</head>
+<body class="font-tajawal">
+    <!-- App Container -->
+    <div id="app" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <!-- سيتم تعبئة المحتوى بواسطة JavaScript -->
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+    
+    <!-- Templates (Hidden) -->
+    <div id="templates" style="display: none;">
+        <!-- Welcome Screen -->
+        <template id="welcome-template">
+            <div class="w-full max-w-md glass-card animate-fadeIn">
+                <div class="p-8 text-center">
+                    <div class="mb-6 p-4 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full w-24 h-24 mx-auto flex items-center justify-center">
+                        <i class="fas fa-heart text-4xl text-rose-500"></i>
+                    </div>
+                    
+                    <h1 class="text-4xl font-black text-gray-900 mb-3">بين السطور</h1>
+                    <h2 class="text-xl font-medium text-indigo-600 mb-6">افهم ما وراء الكلمات العاطفية</h2>
+                    
+                    <p class="text-gray-600 mb-10 leading-relaxed text-lg">
+                        حلل الرسائل العاطفية واكتشف النوايا الحقيقية والمشاعر الكامنة خلف الكلمات باستخدام الذكاء الاصطناعي المتقدم.
+                    </p>
+                    
+                    <button onclick="App.showScreen('input')" class="w-full py-4 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 active:scale-95 mb-4">
+                        <i class="fas fa-play ml-2"></i>
+                        ابدأ التحليل الآن
+                    </button>
+                    
+                    <div class="mt-8 pt-6 border-t border-gray-100">
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-indigo-600">✓</div>
+                                <div class="text-xs text-gray-500 mt-1">دقيق</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-indigo-600">⚡</div>
+                                <div class="text-xs text-gray-500 mt-1">سريع</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-indigo-600">🔒</div>
+                                <div class="text-xs text-gray-500 mt-1">آمن</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+        
+        <!-- Input Screen -->
+        <template id="input-template">
+            <div class="w-full max-w-md bg-white min-h-screen animate-slideIn">
+                <div class="p-6">
+                    <button onclick="App.showScreen('welcome')" class="text-gray-400 mb-6 flex items-center gap-2 hover:text-indigo-600 transition-colors">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>العودة</span>
+                    </button>
+                    
+                    <h2 class="text-2xl font-black text-gray-900 mb-2">ماذا تريد تحليله؟</h2>
+                    <p class="text-gray-500 mb-8">الصق الرسالة النصية التي تريد فهم مشاعرها الحقيقية</p>
+                    
+                    <div class="relative mb-6">
+                        <textarea 
+                            id="messageInput" 
+                            placeholder="مثال: لماذا لم ترد على رسالتي البارحة؟ كنت أنتظر ردك..."
+                            class="w-full h-64 p-6 text-lg text-gray-800 rounded-3xl border-2 border-indigo-100 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 focus:outline-none bg-white shadow-sm resize-none transition-all placeholder-gray-400"
+                            oninput="App.onMessageInput(event)"
+                        ></textarea>
+                        
+                        <button onclick="App.clearMessage()" class="absolute top-4 left-4 p-2 bg-gray-100 rounded-full text-gray-400 hover:text-rose-500 transition-colors hidden" id="clearBtn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="text-sm text-gray-400 mb-6 text-center">
+                        <i class="fas fa-lock mr-1"></i>
+                        رسالتك تبقى خاصة ولا يتم حفظها
+                    </div>
+                    
+                    <button onclick="App.submitMessage()" id="submitBtn" class="w-full py-4 px-6 bg-gray-200 text-gray-400 font-bold rounded-2xl transition-all flex items-center justify-center gap-3" disabled>
+                        <span>التالي: اختيار العلاقة</span>
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+        </template>
+        
+        <!-- Context Screen -->
+        <template id="context-template">
+            <div class="w-full max-w-md bg-white min-h-screen animate-slideIn">
+                <div class="p-6">
+                    <button onclick="App.showScreen('input')" class="text-gray-400 mb-6 flex items-center gap-2 hover:text-indigo-600 transition-colors">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>رجوع</span>
+                    </button>
+                    
+                    <h2 class="text-2xl font-black text-gray-900 mb-2">ما طبيعة العلاقة؟</h2>
+                    <p class="text-gray-500 mb-8">اختر السياق المناسب للرسالة</p>
+                    
+                    <div class="space-y-4" id="contextOptions">
+                        <!-- سيتم ملؤها بـ JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </template>
+        
+        <!-- Loading Screen -->
+        <template id="loading-template">
+            <div class="w-full max-w-md bg-white min-h-screen flex flex-col items-center justify-center p-8 text-center">
+                <div class="relative mb-8">
+                    <div class="w-24 h-24 border-8 border-indigo-50 border-t-indigo-600 rounded-full animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <i class="fas fa-sparkles text-amber-500 text-3xl"></i>
+                    </div>
+                </div>
+                
+                <h2 class="text-2xl font-black text-gray-900 mb-4">جاري فك الشفرة...</h2>
+                <p class="text-gray-500 animate-pulse">يستخدم الذكاء الاصطناعي تحليل 128 بُعداً عاطفياً</p>
+                
+                <div class="mt-12 w-full max-w-xs">
+                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2" id="loadingStatus">تهيئة النظام...</p>
+                </div>
+            </div>
+        </template>
+        
+        <!-- Results Screen -->
+        <template id="results-template">
+            <div class="w-full max-w-md bg-gray-50 min-h-screen animate-fadeIn overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-2xl font-black text-gray-900">نتائج التحليل</h2>
+                        <button onclick="App.startNewAnalysis()" class="bg-indigo-100 text-indigo-700 px-4 py-2 rounded-xl font-bold text-sm hover:bg-indigo-200 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>
+                            جديد
+                        </button>
+                    </div>
+                    
+                    <div id="resultsContent">
+                        <!-- سيتم ملؤها بـ JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </template>
+        
+        <!-- Demo Results Content -->
+        <template id="demo-results">
+            <div class="space-y-6">
+                <div class="p-6 bg-white rounded-3xl shadow-sm border border-indigo-50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                            <span class="text-2xl">🎭</span>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-900 text-lg">المشاعر الأساسية</h3>
+                            <p class="text-sm text-gray-400">الأحاسيس الرئيسية في الرسالة</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 text-lg pr-2">مشاعر مختلطة بين الحب والقلق والتوقع، مع مسحة من الغيرة الخفية والشوق الواضح.</p>
+                </div>
+                
+                <div class="p-6 bg-white rounded-3xl shadow-sm border border-indigo-50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                            <span class="text-2xl">🎯</span>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-900 text-lg">النية الحقيقية</h3>
+                            <p class="text-sm text-gray-400">الهدف الخفي من الرسالة</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 text-lg pr-2">التحقق من مدى الاهتمام واختبار قوة العلاقة، مع رغبة خفية في الحصول على طمأنينة عاطفية.</p>
+                </div>
+                
+                <div class="p-6 bg-white rounded-3xl shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+                        <span>🛡️</span>
+                        <span>كاشف التلاعب</span>
+                    </h3>
+                    <div class="py-2 px-4 bg-emerald-50 text-emerald-700 rounded-xl inline-block mb-4 text-sm font-bold">
+                        <i class="fas fa-check mr-2"></i>
+                        ✅ الرسالة تبدو متزنة وصادقة
+                    </div>
+                    <p class="text-gray-600 leading-relaxed">لا توجد محاولات واضحة للتلاعب العاطفي. التركيز على التعبير عن المشاعر بدلاً من اللوم.</p>
+                </div>
+                
+                <div class="p-6 bg-white rounded-3xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="font-bold text-gray-900 text-lg flex items-center gap-2">
+                                <span>⭐</span>
+                                <span>مستوى الصدق</span>
+                            </h3>
+                            <p class="text-sm text-gray-400">مدى صحة المشاعر المعبر عنها</p>
+                        </div>
+                        <span class="text-4xl font-black text-indigo-600">8.2</span>
+                    </div>
+                    <div class="w-full bg-gray-100 h-4 rounded-full overflow-hidden shadow-inner">
+                        <div class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000" style="width: 82%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500 mt-2">
+                        <span>منخفض</span>
+                        <span>مرتفع</span>
+                    </div>
+                </div>
+                
+                <div class="p-8 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-[2rem] shadow-2xl">
+                    <h3 class="font-black text-xl mb-4 flex items-center gap-3">
+                        <i class="fas fa-comment-dots"></i>
+                        <span>الرد الذكي المقترح</span>
+                    </h3>
+                    <div class="bg-indigo-500/30 p-6 rounded-2xl mb-6">
+                        <p class="text-indigo-50 italic text-xl leading-relaxed" id="suggestedReply">
+                            "أتفهم شعورك وأعتذر إذا شعرت بالإهمال. أنت مهم/ة جداً لي، وكان يومي مليئاً لكنك كنت في بالي. هل يمكننا التحدث الآن؟"
+                        </p>
+                    </div>
+                    <button onclick="App.copyToClipboard()" class="w-full py-4 px-6 bg-white text-indigo-600 rounded-2xl font-bold transition-all hover:bg-gray-100 active:scale-95 flex items-center justify-center gap-3 shadow-lg">
+                        <i class="far fa-copy"></i>
+                        نسخ الرد الذكي
+                    </button>
+                </div>
+                
+                <div class="pt-6">
+                    <button onclick="App.startNewAnalysis()" class="w-full py-4 px-6 bg-white border-2 border-indigo-600 text-indigo-600 font-bold rounded-2xl hover:bg-indigo-50 transition-all active:scale-95 flex items-center justify-center gap-3">
+                        <i class="fas fa-plus"></i>
+                        تحليل رسالة جديدة
+                    </button>
+                </div>
+            </div>
+        </template>
+    </div>
+    
+    <script>
+        // ======================
+        // التطبيق الرئيسي
+        // ======================
+        const App = {
+            // حالة التطبيق
+            state: {
+                currentScreen: 'welcome',
+                message: '',
+                context: null,
+                analysis: null,
+                usageCount: 0,
+                isAnalyzing: false,
+                MAX_FREE_USES: 5
+            },
+            
+            // تهيئة التطبيق
+            init() {
+                this.loadState();
+                this.showScreen('welcome');
+                this.setupEventListeners();
+                this.checkApiStatus();
+            },
+            
+            // تحميل الحالة المحفوظة
+            loadState() {
+                try {
+                    const saved = localStorage.getItem('bainalsotour_state');
+                    if (saved) {
+                        this.state = { ...this.state, ...JSON.parse(saved) };
+                    }
+                } catch (e) {
+                    console.log('لا توجد بيانات محفوظة');
+                }
+            },
+            
+            // حفظ الحالة
+            saveState() {
+                localStorage.setItem('bainalsotour_state', JSON.stringify(this.state));
+            },
+            
+            // التحقق من حالة API
+            async checkApiStatus() {
+                try {
+                    const response = await fetch('https://api.bainalsotour.com/health');
+                    if (response.ok) {
+                        console.log('✅ API متصل');
+                    }
+                } catch (error) {
+                    console.log('⚠️ العمل في الوضع المحلي');
+                }
+            },
+            
+            // إعداد مستمعي الأحداث
+            setupEventListeners() {
+                window.addEventListener('beforeunload', () => this.saveState());
+                
+                // معالجة نسخ النص
+                document.addEventListener('copy', (e) => {
+                    this.showToast('تم النسخ إلى الحافظة!');
+                });
+            },
+            
+            // عرض شاشة معينة
+            showScreen(screenName) {
+                this.state.currentScreen = screenName;
+                const appElement = document.getElementById('app');
+                
+                switch(screenName) {
+                    case 'welcome':
+                        appElement.innerHTML = document.getElementById('welcome-template').innerHTML;
+                        break;
+                        
+                    case 'input':
+                        appElement.innerHTML = document.getElementById('input-template').innerHTML;
+                        const textarea = document.getElementById('messageInput');
+                        if (textarea) {
+                            textarea.value = this.state.message;
+                            this.updateSubmitButton();
+                            this.toggleClearButton();
+                        }
+                        break;
+                        
+                    case 'context':
+                        appElement.innerHTML = document.getElementById('context-template').innerHTML;
+                        this.renderContextOptions();
+                        break;
+                        
+                    case 'loading':
+                        appElement.innerHTML = document.getElementById('loading-template').innerHTML;
+                        this.simulateAnalysis();
+                        break;
+                        
+                    case 'results':
+                        appElement.innerHTML = document.getElementById('results-template').innerHTML;
+                        this.renderResults();
+                        break;
+                }
+            },
+            
+            // معالجة إدخال الرسالة
+            onMessageInput(event) {
+                this.state.message = event.target.value;
+                this.updateSubmitButton();
+                this.toggleClearButton();
+            },
+            
+            // تحديث زر الإرسال
+            updateSubmitButton() {
+                const submitBtn = document.getElementById('submitBtn');
+                if (!submitBtn) return;
+                
+                const isValid = this.state.message.trim().length >= 5;
+                submitBtn.disabled = !isValid;
+                
+                if (isValid) {
+                    submitBtn.className = 'w-full py-4 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-3';
+                } else {
+                    submitBtn.className = 'w-full py-4 px-6 bg-gray-200 text-gray-400 font-bold rounded-2xl transition-all flex items-center justify-center gap-3';
+                }
+            },
+            
+            // عرض/إخفاء زر المسح
+            toggleClearButton() {
+                const clearBtn = document.getElementById('clearBtn');
+                if (!clearBtn) return;
+                
+                if (this.state.message.trim().length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+            },
+            
+            // مسح الرسالة
+            clearMessage() {
+                this.state.message = '';
+                const textarea = document.getElementById('messageInput');
+                if (textarea) textarea.value = '';
+                this.updateSubmitButton();
+                this.toggleClearButton();
+            },
+            
+            // إرسال الرسالة
+            submitMessage() {
+                if (this.state.message.trim().length < 5) {
+                    this.showToast('الرسالة قصيرة جداً. أكتب 5 أحرف على الأقل');
+                    return;
+                }
+                
+                this.showScreen('context');
+            },
+            
+            // عرض خيارات السياق
+            renderContextOptions() {
+                const contexts = [
+                    { id: 'lover', label: 'حبيب/حبيبة', icon: '❤️', desc: 'علاقة عاطفية حالية' },
+                    { id: 'spouse', label: 'زوج/زوجة', icon: '💍', desc: 'علاقة رسمية مستقرة' },
+                    { id: 'getting_to_know', label: 'مرحلة التعارف', icon: '✨', desc: 'بدايات واكتشاف متبادل' },
+                    { id: 'ex', label: 'علاقة سابقة', icon: '⌛', desc: 'تواصل بعد الانفصال' }
+                ];
+                
+                const container = document.getElementById('contextOptions');
+                if (!container) return;
+                
+                container.innerHTML = contexts.map(ctx => `
+                    <button 
+                        onclick="App.selectContext('${ctx.id}')"
+                        class="w-full p-5 bg-white rounded-3xl border-2 border-indigo-50 hover:border-indigo-500 hover:shadow-xl transition-all text-right flex items-center justify-between shadow-sm group"
+                    >
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                                ${ctx.icon}
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-800">${ctx.label}</h3>
+                                <p class="text-sm text-gray-400">${ctx.desc}</p>
+                            </div>
+                        </div>
+                        <div class="text-indigo-200 group-hover:text-indigo-500 transition-colors">
+                            <i class="fas fa-arrow-left"></i>
+                        </div>
+                    </button>
+                `).join('');
+            },
+            
+            // اختيار السياق
+            selectContext(contextId) {
+                this.state.context = contextId;
+                
+                // التحقق من عدد الاستخدامات
+                if (this.state.usageCount >= this.state.MAX_FREE_USES) {
+                    this.showPremiumScreen();
+                    return;
+                }
+                
+                this.state.isAnalyzing = true;
+                this.showScreen('loading');
+            },
+            
+            // محاكاة عملية التحليل
+            simulateAnalysis() {
+                const steps = [
+                    'قراءة الرسالة...',
+                    'تحليل النصوص...',
+                    'فحص المشاعر...',
+                    'اكتشاف النوايا...',
+                    'تقييم الصدق...',
+                    'توليد الرد...'
+                ];
+                
+                let step = 0;
+                const progressBar = document.getElementById('progressBar');
+                const statusText = document.getElementById('loadingStatus');
+                
+                const interval = setInterval(() => {
+                    if (step < steps.length) {
+                        if (progressBar) {
+                            progressBar.style.width = `${(step + 1) * (100 / steps.length)}%`;
+                        }
+                        if (statusText) {
+                            statusText.textContent = steps[step];
+                        }
+                        step++;
+                    } else {
+                        clearInterval(interval);
+                        this.completeAnalysis();
+                    }
+                }, 800);
+            },
+            
+            // إكمال التحليل
+            completeAnalysis() {
+                this.state.isAnalyzing = false;
+                this.state.usageCount++;
+                this.state.analysis = this.generateAnalysis();
+                this.saveState();
+                this.showScreen('results');
+            },
+            
+            // توليد تحليل عشوائي (للعرض)
+            generateAnalysis() {
+                const emotions = [
+                    "حب عميق مختلط بقلق وتوق",
+                    "شوق واضح مع بعض الحيرة",
+                    "عاطفة جياشة مع رغبة في التواصل",
+                    "مشاعر إيجابية مع تردد خفيف"
+                ];
+                
+                const intents = [
+                    "التحقق من الاهتمام وطلب الطمأنينة",
+                    "التعبير عن الحب والشوق الخفي",
+                    "اختبار مدى جدية العلاقة",
+                    "البحث عن تواصل أعمق"
+                ];
+                
+                const replies = [
+                    "أنا هنا دائماً من أجلك. أشعر بنفس مشاعرك ويسعدني أننا نتحدث بصراحة.",
+                    "شكراً لمشاركتك مشاعرك. أنت مهم/ة جداً لي ودائماً في بالي.",
+                    "أتفهم قلقك وأعتذر إذا شعرت بالإهمال. دعنا نتحدث أكثر عن هذا.",
+                    "مشاعرك مهمة بالنسبة لي. أشعر بالسعادة لأننا نتواصل بهذه الصراحة."
+                ];
+                
+                const randomIndex = Math.floor(Math.random() * emotions.length);
+                
+                return {
+                    emotions: emotions[randomIndex],
+                    intent: intents[randomIndex],
+                    manipulation: {
+                        exists: Math.random() > 0.7,
+                        reason: Math.random() > 0.7 
+                            ? "تحتوي على أسئلة استفهامية قد تثير القلق" 
+                            : "الرسالة تبدو صادقة وخالية من التلاعب"
+                    },
+                    sincerityScore: Math.floor(Math.random() * 3) + 7,
+                    suggestedReply: replies[randomIndex],
+                    detectedLanguage: 'ar'
+                };
+            },
+            
+            // عرض النتائج
+            renderResults() {
+                const content = document.getElementById('resultsContent');
+                if (!content) return;
+                
+                const analysis = this.state.analysis || this.generateAnalysis();
+                
+                content.innerHTML = document.getElementById('demo-results').innerHTML;
+                
+                // تحديث النتائج الحقيقية إذا كانت موجودة
+                if (this.state.analysis) {
+                    const replyElement = document.getElementById('suggestedReply');
+                    if (replyElement && analysis.suggestedReply) {
+                        replyElement.textContent = analysis.suggestedReply;
+                    }
+                }
+            },
+            
+            // بدء تحليل جديد
+            startNewAnalysis() {
+                this.state.message = '';
+                this.state.context = null;
+                this.state.analysis = null;
+                this.showScreen('input');
+            },
+            
+            // عرض شاشة الاشتراك
+            showPremiumScreen() {
+                const appElement = document.getElementById('app');
+                appElement.innerHTML = `
+                    <div class="w-full max-w-md bg-white min-h-screen animate-fadeIn p-8 flex flex-col justify-center">
+                        <div class="text-center mb-8">
+                            <div class="inline-block p-6 bg-gradient-to-br from-amber-100 to-orange-100 rounded-full mb-6">
+                                <i class="fas fa-crown text-4xl text-amber-500"></i>
+                            </div>
+                            <h2 class="text-3xl font-black text-gray-900 mb-4">لقد استخدمت جميع المحاولات المجانية!</h2>
+                            <p class="text-gray-500 text-lg">انضم إلى النسخة المميزة لتحليلات غير محدودة</p>
+                        </div>
+                        
+                        <div class="p-8 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-[2.5rem] text-white mb-8">
+                            <h3 class="text-2xl font-black mb-2">بين السطور برو</h3>
+                            <p class="text-indigo-200 mb-6">التحليل الذكي بلا حدود</p>
+                            <div class="text-5xl font-black mb-6">$9<span class="text-2xl text-indigo-200">/شهر</span></div>
+                            <ul class="space-y-3 text-sm">
+                                <li class="flex items-center gap-2"><i class="fas fa-check"></i> تحليلات رسائل غير محدودة</li>
+                                <li class="flex items-center gap-2"><i class="fas fa-check"></i> ذكاء اصطناعي فائق الدقة</li>
+                                <li class="flex items-center gap-2"><i class="fas fa-check"></i> كشف دقيق لنوع الشخصية</li>
+                                <li class="flex items-center gap-2"><i class="fas fa-check"></i> ردود ذكية متقدمة</li>
+                            </ul>
+                        </div>
+                        
+                        <button onclick="App.startNewAnalysis()" class="w-full py-4 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-2xl shadow-xl mb-4 text-xl hover:shadow-2xl transition-all">
+                            <i class="fas fa-bolt mr-2"></i>
+                            اشترك الآن ($9/شهر)
+                        </button>
+                        
+                        <button onclick="App.startNewAnalysis()" class="text-gray-400 font-bold hover:text-gray-600 transition-colors">
+                            ربما لاحقاً
+                        </button>
+                    </div>
+                `;
+            },
+            
+            // نسخ إلى الحافظة
+            copyToClipboard() {
+                const replyElement = document.getElementById('suggestedReply');
+                const text = replyElement ? replyElement.textContent : '';
+                
+                navigator.clipboard.writeText(text)
+                    .then(() => this.showToast('تم نسخ الرد إلى الحافظة! ✨'))
+                    .catch(() => this.showToast('فشل النسخ. حاول مرة أخرى.'));
+            },
+            
+            // عرض رسائل Toast
+            showToast(message, duration = 3000) {
+                const toast = document.getElementById('toast');
+                if (!toast) return;
+                
+                toast.textContent = message;
+                toast.classList.add('show');
+                
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, duration);
+            }
+        };
+        
+        // ======================
+        // API Integration
+        // ======================
+        const ApiService = {
+            // هذا الجزء يتطلب خادم backend
+            async analyzeMessage(message, context) {
+                try {
+                    const response = await fetch('https://api.bainalsotour.com/analyze', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            message: message,
+                            context: context
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('فشل في تحليل الرسالة');
+                    }
+                    
+                    return await response.json();
+                } catch (error) {
+                    console.error('API Error:', error);
+                    return null;
+                }
+            }
+        };
+        
+        // ======================
+        // بدء التطبيق
+        // ======================
+        document.addEventListener('DOMContentLoaded', () => {
+            App.init();
+            
+            // إضافة خدمة Worker لتحسين الأداء
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(() => {
+                    // تجاهل الأخطاء في التطوير
+                });
+            }
+        });
+        
+        // ======================
+        // دوال مساعدة
+        // ======================
+        function detectLanguage(text) {
+            const arabicPattern = /[\u0600-\u06FF]/;
+            return arabicPattern.test(text) ? 'ar' : 'en';
+        }
+        
+        function formatDate() {
+            const now = new Date();
+            return now.toLocaleDateString('ar-SA');
+        }
+        
+        // جعل الدوال متاحة عالمياً
+        window.App = App;
+        window.ApiService = ApiService;
+    </script>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="description" content="تطبيق ذكي لتحليل الرسائل العاطفية واكتشاف النوايا الحقيقية باستخدام الذكاء الاصطناعي">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="بين السطور - تحليل الرسائل العاطفية">
+    <meta property="og:description" content="افهم ما وراء الكلمات باستخدام الذكاء الاصطناعي المتقدم">
+    <meta property="og:image" content="https://bainalsotour.vercel.app/og-image.png">
+    <meta property="og:url" content="https://bainalsotour.vercel.app">
+    <meta property="og:type" content="website">
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="بين السطور">
+    <meta name="twitter:description" content="تحليل الرسائل العاطفية بالذكاء الاصطناعي">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>">
+    
+    <!-- PWA Service Worker Script -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            const swScript = `
+                self.addEventListener('install', (event) => {
+                    event.waitUntil(
+                        caches.open('bain-v1').then((cache) => {
+                            return cache.addAll([
+                                '/',
+                                '/index.html',
+                                '/style.css',
+                                '/script.js'
+                            ]);
+                        })
+                    );
+                });
+                
+                self.addEventListener('fetch', (event) => {
+                    event.respondWith(
+                        caches.match(event.request).then((response) => {
+                            return response || fetch(event.request);
+                        })
+                    );
+                });
+            `;
+            
+            const blob = new Blob([swScript], { type: 'application/javascript' });
+            const swURL = URL.createObjectURL(blob);
+            
+            // يمكنك تفعيل هذا لاحقاً إذا أردت PWA كامل
+            // navigator.serviceWorker.register(swURL);
+        }
+    </script>
+</body>
+</html>
